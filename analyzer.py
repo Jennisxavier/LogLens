@@ -31,21 +31,26 @@ def parse_entry(line):
 
 def analyze_logs(path=LOG_FILE, *, include_entries=False):
     """Count valid entries and optionally keep their fields for the dashboard."""
+    with Path(path).open(encoding="utf-8") as log:
+        return analyze_lines(log, include_entries=include_entries)
+
+
+def analyze_lines(lines, *, include_entries=False):
+    """Use the same parser for an open file or an in-memory text stream."""
     counts = {level: 0 for level in LEVELS}
     entries = []
     skipped = 0
 
-    with Path(path).open(encoding="utf-8") as log:
-        for line in log:
-            entry = parse_entry(line)
-            if entry is None:
-                skipped += 1
-                continue
+    for line in lines:
+        entry = parse_entry(line)
+        if entry is None:
+            skipped += 1
+            continue
 
-            counts[entry[1]] += 1
-            # The CLI only needs counts, so it can keep using constant memory.
-            if include_entries:
-                entries.append(entry)
+        counts[entry[1]] += 1
+        # The CLI only needs counts, so it can keep using constant memory.
+        if include_entries:
+            entries.append(entry)
 
     return {
         "counts": counts,

@@ -9,9 +9,20 @@
 <body>
 <header><div class="wrap line">
   <strong class="brand"><span>&gt;_</span> LogLens</strong>
-  <span class="file">Synthetic data &nbsp; / &nbsp; <b>sample.log</b></span>
+  <span class="file">{{ 'Uploaded file' if filename else 'Synthetic data' }} &nbsp; / &nbsp; <b>{{ filename or 'sample.log' }}</b></span>
 </div></header>
 <main class="wrap">
+  <form class="line upload" action="{{ url_for('dashboard') }}" method="post" enctype="multipart/form-data">
+    <label for="file">Upload log <small>.log or .txt · UTF-8 · 5 MB max</small></label>
+    <input id="file" name="file" type="file" accept=".log,.txt" required>
+    <button type="submit">Analyze file</button>
+    <a href="{{ url_for('dashboard') }}">Return to sample.log</a>
+  </form>
+  {% if error %}
+    <p role="alert">{{ error }} Showing sample.log.</p>
+  {% elif filename and report.skipped %}
+    <p role="status">Skipped {{ report.skipped }} malformed or blank line(s). Only valid entries are counted.</p>
+  {% endif %}
   <div class="line intro">
     <h1>Log overview</h1>
     <div>Total entries <b>{{ report.total }}</b> <span class="divider">Skipped lines <b>{{ report.skipped }}</b></span></div>
@@ -43,7 +54,11 @@
       <h2>Log entries <small>{{ rows|length }}</small></h2>
       <nav aria-label="Filter entries by severity">
         {% for level in [none] + report.counts.keys()|list %}
+        {% if filename %}
+        <button type="button" data-level="{{ level or '' }}" aria-pressed="{{ 'false' if level else 'true' }}">{{ level or 'All' }}</button>
+        {% else %}
         <a href="{{ url_for('dashboard', level=level, _anchor='entries') }}" {% if selected == level %}aria-current="page"{% endif %}>{{ level or 'All' }}</a>
+        {% endif %}
         {% endfor %}
       </nav>
     </div>
@@ -52,7 +67,7 @@
         <thead><tr><th>Timestamp (UTC)</th><th>Severity</th><th>Host</th><th>Source</th><th>Message</th></tr></thead>
         <tbody>
         {% for timestamp, level, host, source, message in rows %}
-          <tr>
+          <tr data-level="{{ level }}">
             <td>{{ timestamp.replace('T', ' ').removesuffix('Z') }}</td>
             <td><span class="badge {{ level }}">{{ level }}</span></td>
             <td>{{ host }}</td><td>{{ source }}</td><td>{{ message }}</td>
@@ -65,5 +80,24 @@
     </div>
   </section>
 </main>
+{% if filename %}
+<script>
+  // Filter the current upload locally so no second request needs its contents.
+  const filters = document.querySelectorAll("nav button");
+  const rows = document.querySelectorAll("tbody tr");
+  for (const button of filters) {
+    button.addEventListener("click", () => {
+      const level = button.dataset.level;
+      let count = 0;
+      for (const row of rows) {
+        row.hidden = Boolean(level && row.dataset.level !== level);
+        if (!row.hidden) count++;
+      }
+      document.querySelector("#entries h2 small").textContent = count;
+      for (const filter of filters) filter.setAttribute("aria-pressed", filter === button);
+    });
+  }
+</script>
+{% endif %}
 </body>
 </html>

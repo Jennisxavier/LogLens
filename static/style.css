@@ -63,3 +63,19 @@ tr:hover { background: #192130 }
   a { padding: 7px; font-size: 11px }
   article strong { font-size: 30px }
 }
+
+/* File controls share the dashboard's panel and filter styles. */
+.upload { margin-top: 24px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: #121824 }
+.upload small { display: block }
+.upload input { flex: 1; min-width: 0; max-width: 100%; color: var(--muted) }
+button, input::file-selector-button { cursor: pointer; border: 0; border-radius: 6px; font: 12px var(--mono); padding: 8px 11px; background: transparent; color: var(--muted) }
+input::file-selector-button, nav button:hover, nav button[aria-pressed=true] { background: #332b57; color: #d2caff }
+.upload button { background: #6845da; color: white; font-weight: bold }
+.upload button:hover { background: #7957eb }
+.file { overflow-wrap: anywhere }
+[role=alert] { color: #ff97a4 }
+[role=status] { color: #fbc15c }
+@media (max-width: 760px) {
+  .upload input { flex-basis: 100% }
+  nav button { padding: 7px }
+}
