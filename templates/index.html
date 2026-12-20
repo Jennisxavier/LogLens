@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogLens · Log overview</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header><div class="wrap line">
+  <strong class="brand"><span>&gt;_</span> LogLens</strong>
+  <span class="file">Synthetic data &nbsp; / &nbsp; <b>sample.log</b></span>
+</div></header>
+<main class="wrap">
+  <div class="line intro">
+    <h1>Log overview</h1>
+    <div>Total entries <b>{{ report.total }}</b> <span class="divider">Skipped lines <b>{{ report.skipped }}</b></span></div>
+  </div>
+  {% set icons = {'INFO':'ⓘ', 'WARNING':'⚠', 'ERROR':'⊗', 'DEBUG':'⌘'} %}
+  <section class="cards" aria-label="Severity counts">
+    {% for level, count in report.counts.items() %}
+    <article class="{{ level }}">
+      <div class="label"><span>{{ icons[level] }}</span>{{ level }}</div>
+      <div class="line"><strong>{{ count }}</strong><small>{{ "%.1f"|format(100 * count / report.total if report.total else 0) }}%</small></div>
+    </article>
+    {% endfor %}
+  </section>
+  <section class="chart">
+    <h2>Severity distribution</h2>
+    <div class="bar" aria-hidden="true">
+      {% for level, count in report.counts.items() %}
+      <span class="{{ level }}" style="flex: {{ count }}"></span>
+      {% endfor %}
+    </div>
+    <div class="legend">
+      {% for level, count in report.counts.items() %}
+      <span class="{{ level }}">{{ level }} <b>{{ count }}</b></span>
+      {% endfor %}
+    </div>
+  </section>
+  <section id="entries">
+    <div class="line toolbar">
+      <h2>Log entries <small>{{ rows|length }}</small></h2>
+      <nav aria-label="Filter entries by severity">
+        {% for level in [none] + report.counts.keys()|list %}
+        <a href="{{ url_for('dashboard', level=level, _anchor='entries') }}" {% if selected == level %}aria-current="page"{% endif %}>{{ level or 'All' }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+    <div class="scroll">
+      <table aria-label="Log entries">
+        <thead><tr><th>Timestamp (UTC)</th><th>Severity</th><th>Host</th><th>Source</th><th>Message</th></tr></thead>
+        <tbody>
+        {% for timestamp, level, host, source, message in rows %}
+          <tr>
+            <td>{{ timestamp.replace('T', ' ').removesuffix('Z') }}</td>
+            <td><span class="badge {{ level }}">{{ level }}</span></td>
+            <td>{{ host }}</td><td>{{ source }}</td><td>{{ message }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5">No matching entries.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

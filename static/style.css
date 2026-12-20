@@ -1,0 +1,65 @@
+:root {
+  color-scheme: dark;
+  --border: #283040;
+  --muted: #a3afc3;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: #0a0d14; color: #eef2fb; font: 14px/1.5 system-ui, sans-serif }
+.wrap { width: min(1200px, 92%); margin: auto }
+.line, nav, .label, .legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.line { justify-content: space-between }
+header { background: #10141e; border-bottom: 1px solid var(--border); padding: 17px 0 }
+.brand { font-size: 21px; letter-spacing: -.7px }
+.brand span { background: #7353ee; padding: 6px; border-radius: 8px; margin-right: 6px; font: bold 17px var(--mono) }
+.file, .intro div, small { color: var(--muted); font-size: 13px }
+b { color: #eef2fb; font-family: var(--mono) }
+.intro { margin: 32px 0 20px }
+.intro b { margin-left: 5px }
+.divider { margin-left: 14px; border-left: 1px solid var(--border); padding-left: 16px }
+h1, h2 { margin: 0; letter-spacing: -.03em }
+h1 { font-size: 29px }
+h2 { font-size: 17px }
+.INFO { --accent: #63b6ff }
+.WARNING { --accent: #fbc15c }
+.ERROR { --accent: #ff7587 }
+.DEBUG { --accent: #b197ff }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+article, .chart, #entries {
+  background: #121824;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+article, .chart, .toolbar { padding: 18px 22px }
+.label, .badge, .legend span { color: var(--accent); font: bold 12px var(--mono); letter-spacing: .05em }
+.label span, .badge { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 6px }
+.label span { width: 30px; text-align: center; font: 21px/30px system-ui }
+article strong { font-size: 36px; letter-spacing: -.05em }
+article .line { margin-top: 9px; align-items: baseline }
+.chart, #entries { margin-top: 20px }
+.bar { display: flex; height: 14px; border-radius: 5px; overflow: hidden; margin: 18px 0; background: var(--border) }
+.bar span, .legend span::before { background: var(--accent) }
+.bar span + span { box-shadow: -2px 0 #121824 }
+.legend { gap: 12px 28px }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px }
+#entries { margin-bottom: 48px }
+h2 small { margin-left: 6px }
+nav { gap: 3px }
+a { color: var(--muted); text-decoration: none; padding: 7px 11px; border-radius: 6px; font: 12px var(--mono) }
+a:hover, a[aria-current] { color: #d2caff; background: #332b57 }
+.scroll { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; text-align: left; font: 12px/1.6 var(--mono) }
+th, td { padding: 14px 18px; border-top: 1px solid var(--border); white-space: nowrap }
+th { background: #181f2e; color: var(--muted); text-transform: uppercase; font: 600 11px system-ui; letter-spacing: .08em }
+td:first-child, td:nth-child(3) { color: var(--muted) }
+td:last-child { white-space: normal; min-width: 280px; overflow-wrap: anywhere; color: #d0d9ea }
+.badge { font-size: 11px; padding: 4px 7px }
+tr:hover { background: #192130 }
+@media (max-width: 760px) {
+  .cards { grid-template-columns: repeat(2, 1fr); gap: 10px }
+  article, .chart, .toolbar { padding: 14px }
+  .file { font-size: 11px }
+  a { padding: 7px; font-size: 11px }
+  article strong { font-size: 30px }
+}

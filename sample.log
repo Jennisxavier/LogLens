@@ -1,0 +1,30 @@
+2026-12-20T08:00:01Z INFO lab01 kernel: Linux version 6.8.0-52-generic booting
+2026-12-20T08:00:02Z INFO lab01 kernel: EXT4-fs (sda2): mounted filesystem with ordered data mode
+2026-12-20T08:00:03Z INFO lab01 systemd[1]: Started system journal service
+2026-12-20T08:00:04Z DEBUG lab01 NetworkManager[612]: Requesting DHCP lease on enp0s3
+2026-12-20T08:00:05Z INFO lab01 NetworkManager[612]: Assigned 192.168.1.42/24 to enp0s3
+2026-12-20T08:00:06Z INFO lab01 sshd[804]: Server listening on 0.0.0.0 port 22
+2026-12-20T08:00:07Z INFO lab01 systemd[1]: Starting inventory-api.service
+2026-12-20T08:00:07Z DEBUG lab01 inventory-api[856]: Loaded configuration from /etc/inventory/config.toml
+2026-12-20T08:00:08Z ERROR lab01 inventory-api[856]: Connection to PostgreSQL at 127.0.0.1:5432 refused
+2026-12-20T08:00:08Z WARNING lab01 inventory-api[856]: Database unavailable, retrying in 5 seconds
+2026-12-20T08:00:11Z INFO lab01 postgres[829]: Database system is ready to accept connections
+2026-12-20T08:00:13Z DEBUG lab01 inventory-api[856]: Opened database pool with 5 connections
+2026-12-20T08:00:14Z INFO lab01 inventory-api[856]: Listening on 127.0.0.1:8080
+2026-12-20T08:01:00Z INFO lab01 nginx[923]: GET /health 200 4ms
+2026-12-20T08:02:17Z WARNING lab01 sshd[1021]: Failed password for alex from 192.168.1.15 port 52104 ssh2
+2026-12-20T08:02:25Z INFO lab01 sshd[1021]: Accepted password for alex from 192.168.1.15 port 52104 ssh2
+2026-12-20T08:03:41Z DEBUG lab01 inventory-api[856]: Cache miss for item 1042
+2026-12-20T08:03:41Z DEBUG lab01 inventory-api[856]: Retrieved item 1042 from PostgreSQL in 12ms
+2026-12-20T08:03:41Z INFO lab01 nginx[923]: GET /api/items/1042 200 18ms
+2026-12-20T08:05:00Z INFO lab01 CRON[1104]: (backup) CMD (/usr/local/bin/backup-inventory)
+2026-12-20T08:05:01Z WARNING lab01 disk-monitor[721]: /var is 92% full, threshold is 90%
+2026-12-20T08:05:02Z ERROR lab01 backup-inventory[1105]: Cannot create /mnt/backup/inventory.sql.gz: Permission denied
+2026-12-20T08:05:02Z ERROR lab01 backup-inventory[1105]: Backup aborted with exit status 1
+2026-12-20T08:07:12Z WARNING lab01 inventory-api[856]: Stock update rejected for item 1042 because quantity was negative
+2026-12-20T08:07:12Z INFO lab01 nginx[923]: PATCH /api/items/1042 400 6ms
+2026-12-20T08:10:00Z INFO lab01 systemd[1]: Starting logrotate.service
+2026-12-20T08:10:01Z DEBUG lab01 logrotate[1257]: Compressing /var/log/nginx/access.log.1
+2026-12-20T08:10:04Z INFO lab01 systemd[1]: Finished logrotate.service
+2026-12-20T08:11:00Z INFO lab01 disk-monitor[721]: /var usage returned to 87%, clearing alert
+2026-12-20T08:12:34Z INFO lab01 sshd[1021]: Disconnected from user alex 192.168.1.15 port 52104
