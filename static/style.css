@@ -79,3 +79,26 @@ input::file-selector-button, nav button:hover, nav button[aria-pressed=true] { b
   .upload input { flex-basis: 100% }
   nav button { padding: 7px }
 }
+
+.search-tools { padding: 0 22px 18px }
+#search {
+  flex: 1 1 300px;
+  min-width: 0;
+  background: #0a0d14;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: 13px system-ui;
+}
+#search::placeholder { color: var(--muted) }
+#search:focus { outline: 2px solid #b197ff }
+#clear-search:hover { color: white }
+#export { background: #332b57; color: #d2caff; padding: 10px 14px }
+#export:hover:enabled { background: #6845da; color: white }
+button:disabled { opacity: .55; cursor: default }
+#empty td { text-align: center; padding: 32px; color: var(--muted) }
+@media (max-width: 760px) {
+  .search-tools { padding: 0 14px 14px }
+  #search { flex-basis: 100% }
+}

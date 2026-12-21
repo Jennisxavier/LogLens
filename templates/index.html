@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LogLens · Log overview</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='script.js') }}"></script>
 </head>
 <body>
 <header><div class="wrap line">
@@ -51,53 +52,34 @@
   </section>
   <section id="entries">
     <div class="line toolbar">
-      <h2>Log entries <small>{{ rows|length }}</small></h2>
+      <h2>Log entries <small aria-live="polite"><span id="visible-count">{{ report.counts[selected] if selected else report.total }}</span> of {{ report.total }} visible</small></h2>
       <nav aria-label="Filter entries by severity">
         {% for level in [none] + report.counts.keys()|list %}
-        {% if filename %}
-        <button type="button" data-level="{{ level or '' }}" aria-pressed="{{ 'false' if level else 'true' }}">{{ level or 'All' }}</button>
-        {% else %}
-        <a href="{{ url_for('dashboard', level=level, _anchor='entries') }}" {% if selected == level %}aria-current="page"{% endif %}>{{ level or 'All' }}</a>
-        {% endif %}
+        <button type="button" data-level="{{ level or '' }}" aria-pressed="{{ 'true' if selected == level else 'false' }}">{{ level or 'All' }}</button>
         {% endfor %}
       </nav>
+    </div>
+    <div class="line search-tools">
+      <input type="search" id="search" aria-label="Search log entries" placeholder="Search timestamp, severity, host, source or message" autocomplete="off">
+      <button id="clear-search" type="button">Clear search</button>
+      <button id="export" type="button">Export CSV</button>
     </div>
     <div class="scroll">
       <table aria-label="Log entries">
         <thead><tr><th>Timestamp (UTC)</th><th>Severity</th><th>Host</th><th>Source</th><th>Message</th></tr></thead>
         <tbody>
-        {% for timestamp, level, host, source, message in rows %}
-          <tr data-level="{{ level }}">
-            <td>{{ timestamp.replace('T', ' ').removesuffix('Z') }}</td>
+        {% for timestamp, level, host, source, message in report.entries %}
+          <tr data-level="{{ level }}"{% if selected and selected != level %} hidden{% endif %}>
+            <td data-timestamp="{{ timestamp }}">{{ timestamp.replace('T', ' ').removesuffix('Z') }}</td>
             <td><span class="badge {{ level }}">{{ level }}</span></td>
             <td>{{ host }}</td><td>{{ source }}</td><td>{{ message }}</td>
           </tr>
-        {% else %}
-          <tr><td colspan="5">No matching entries.</td></tr>
         {% endfor %}
+          <tr id="empty" hidden><td colspan="5">No matching entries. Clear the search or try another severity.</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 </main>
-{% if filename %}
-<script>
-  // Filter the current upload locally so no second request needs its contents.
-  const filters = document.querySelectorAll("nav button");
-  const rows = document.querySelectorAll("tbody tr");
-  for (const button of filters) {
-    button.addEventListener("click", () => {
-      const level = button.dataset.level;
-      let count = 0;
-      for (const row of rows) {
-        row.hidden = Boolean(level && row.dataset.level !== level);
-        if (!row.hidden) count++;
-      }
-      document.querySelector("#entries h2 small").textContent = count;
-      for (const filter of filters) filter.setAttribute("aria-pressed", filter === button);
-    });
-  }
-</script>
-{% endif %}
 </body>
 </html>

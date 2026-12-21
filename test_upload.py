@@ -12,7 +12,10 @@ class UploadTests(unittest.TestCase):
         self.client = app.test_client()
 
     def upload(self, data, name="demo.log"):
-        return self.client.post("/", data={"file": (BytesIO(data), name)})
+        response = self.client.post("/", data={"file": (BytesIO(data), name)})
+        # Release the test client's multipart stream, including oversized requests.
+        response.request.input_stream.close()
+        return response
 
     def test_dashboard_and_reset(self):
         data = ENTRY + ENTRY.replace(b"ERROR", b"INFO")

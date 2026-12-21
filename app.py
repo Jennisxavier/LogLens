@@ -30,8 +30,8 @@ def show_sample(error=None, status=200):
     selected = request.args.get("level")
     if selected not in LEVELS:
         selected = None
-    rows = [entry for entry in report["entries"] if not selected or entry[1] == selected]
-    return render_template("index.html", report=report, rows=rows, selected=selected,
+    # Keep all rows available when switching filters without a reload.
+    return render_template("index.html", report=report, selected=selected,
                            error=error), status
 
 
@@ -73,7 +73,7 @@ def dashboard():
         return show_sample("No valid entries. Expected a UTC timestamp, severity, "
                            "host, source ending in a colon, and message.", 400)
 
-    return render_template("index.html", report=report, rows=report["entries"],
+    return render_template("index.html", report=report, selected=None,
                            filename=name), 200, {"Cache-Control": "no-store"}
 
 
