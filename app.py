@@ -4,6 +4,7 @@ from io import BytesIO, StringIO
 
 from flask import Flask, Request, render_template, request
 
+from error_analytics import summarize_errors
 from analyzer import LEVELS, analyze_lines, analyze_logs
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
@@ -21,6 +22,11 @@ app.request_class = MemoryRequest
 app.config.update(MAX_CONTENT_LENGTH=MAX_FILE_SIZE + 65536, MAX_FORM_PARTS=4)
 
 
+def render_dashboard(report, **options):
+    analytics = summarize_errors(report["entries"])
+    return render_template("index.html", report=report, analytics=analytics, **options)
+
+
 def show_sample(error=None, status=200):
     try:
         report = analyze_logs(include_entries=True)
@@ -31,8 +37,7 @@ def show_sample(error=None, status=200):
     if selected not in LEVELS:
         selected = None
     # Keep all rows available when switching filters without a reload.
-    return render_template("index.html", report=report, selected=selected,
-                           error=error), status
+    return render_dashboard(report, selected=selected, error=error), status
 
 
 @app.errorhandler(413)
@@ -73,8 +78,7 @@ def dashboard():
         return show_sample("No valid entries. Expected a UTC timestamp, severity, "
                            "host, source ending in a colon, and message.", 400)
 
-    return render_template("index.html", report=report, selected=None,
-                           filename=name), 200, {"Cache-Control": "no-store"}
+    return render_dashboard(report, selected=None, filename=name), 200, {"Cache-Control": "no-store"}
 
 
 if __name__ == "__main__":

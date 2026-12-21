@@ -1,0 +1,49 @@
+<section class="chart" id="analytics">
+  <div class="line">
+    <h2>Error analytics</h2>
+    <label>Alert at
+      <input id="threshold" type="number" min="1" step="1" required value="2">
+      errors/min or more
+    </label>
+  </div>
+  {% if analytics.timeline %}
+    <p id="spikes" aria-live="polite"></p>
+    <small>Full file · Select a bar to inspect its errors in the table.</small>
+    <div class="plots">
+      <div>
+        <h3>Error timeline <small>Active minutes · UTC</small></h3>
+        <div class="plot">
+          {% for minute, count in analytics.timeline %}
+          <button type="button" data-minute="{{ minute }}" data-count="{{ count }}" aria-pressed="false">
+            <span>{{ minute.replace('T', ' ') }}</span>
+            <i style="--width: {{ 100 * count / analytics.peak }}%"></i>
+            <b>{{ count }}</b>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <h3>Top failing services <small>Top 5</small></h3>
+        <div class="plot">
+          {% for service, count in analytics.services %}
+          <button type="button" data-service="{{ service }}" aria-pressed="false">
+            <span>{{ service }}</span>
+            <i style="--width: {{ 100 * count / analytics.services[0][1] }}%"></i>
+            <b>{{ count }}</b>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <details>
+      <summary>Repeated error messages ({{ analytics.repeats|length }})</summary>
+      {% for message, count in analytics.repeats %}
+        <p><b>{{ count }}×</b> {{ message }}</p>
+      {% else %}
+        <p>No repeated error messages.</p>
+      {% endfor %}
+    </details>
+  {% else %}
+    <p>No errors recorded in this file.</p>
+  {% endif %}
+</section>

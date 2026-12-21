@@ -59,3 +59,25 @@ for (const value of ["=1", "+1", "-1", "@test", "  =2", "\ttext", "\rtext", "\nt
   assert.equal(context.csvCell(value), '"' + "'" + value + '"');
 }
 console.log("Search and CSV assertions passed");
+
+// Threshold is inclusive. Invalid thresholds must clear previous highlights.
+function indicator(count) {
+  return { dataset: { count }, classList: { toggle(name, active) { this.active = active; } } };
+}
+const bars = [indicator("1"), indicator("2"), indicator("3")];
+const summary = indicator();
+for (const [threshold, flags] of [
+  [2, [false, true, true]], [1, [true, true, true]], [4, [false, false, false]],
+  [0, [false, false, false]], [1.5, [false, false, false]], [NaN, [false, false, false]]
+]) {
+  context.updateAlerts({ valueAsNumber: threshold }, bars, summary);
+  assert.deepEqual(bars.map(bar => bar.classList.active), flags);
+  if (!(threshold >= 1 && Number.isInteger(threshold))) assert.match(summary.textContent, /positive/);
+}
+const fields = ["2026-12-20T08:00:59Z", "ERROR", "lab01", "api[99]", "down"];
+assert.ok(context.matchesBar(fields, { dataset: { service: "api" } }));
+assert.ok(context.matchesBar(fields, { dataset: { minute: "2026-12-20T08:00" } }));
+assert.ok(!context.matchesBar(fields, { dataset: { minute: "2026-12-20T08:01" } }));
+fields[1] = "INFO";
+assert.ok(!context.matchesBar(fields, { dataset: { service: "api" } }));
+console.log("Alert and chart assertions passed");

@@ -102,3 +102,35 @@ button:disabled { opacity: .55; cursor: default }
   .search-tools { padding: 0 14px 14px }
   #search { flex-basis: 100% }
 }
+
+/* Error analytics */
+#threshold { width: 6em; background: #0a0d14; color: white; border: 1px solid var(--border); padding: 7px; border-radius: 6px }
+#threshold:invalid { border-color: #ff7587 }
+#analytics label, #analytics p { color: var(--muted) }
+#analytics .alert { color: #ff97a4 }
+.plots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
+.plots h3 { font-size: 14px; margin-bottom: 8px }
+.plots small { margin-left: 6px; font-weight: normal }
+.plot, #analytics details { max-height: 240px; overflow: auto }
+.plot button {
+  display: grid;
+  grid-template-columns: minmax(120px, 36%) 1fr auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  color: #d0d9ea;
+  padding: 9px 6px;
+  overflow-wrap: anywhere;
+}
+.plot button:hover, .plot button[aria-pressed=true], #clear-chart { background: #332b57; color: #ded7ff }
+.plot i { height: 10px; border-radius: 4px; background: linear-gradient(to right, var(--fill, #b197ff) var(--width), #283040 var(--width)) }
+.plot [data-minute] { --fill: #63b6ff }
+.plot .alert { --fill: #ff7587 }
+.plot .alert b::before { content: "Spike · "; color: #ff97a4 }
+#analytics details { padding-top: 14px; margin-top: 16px; border-top: 1px solid var(--border); overflow-wrap: anywhere }
+#analytics summary { cursor: pointer }
+#clear-chart { margin: 0 18px 12px; max-width: 88%; overflow-wrap: anywhere }
+@media (max-width: 800px) {
+  .plots { grid-template-columns: minmax(0, 1fr); gap: 4px }
+}

@@ -50,6 +50,7 @@
       {% endfor %}
     </div>
   </section>
+  {% include "analytics.html" %}
   <section id="entries">
     <div class="line toolbar">
       <h2>Log entries <small aria-live="polite"><span id="visible-count">{{ report.counts[selected] if selected else report.total }}</span> of {{ report.total }} visible</small></h2>
@@ -59,6 +60,7 @@
         {% endfor %}
       </nav>
     </div>
+    <button id="clear-chart" type="button" hidden></button>
     <div class="line search-tools">
       <input type="search" id="search" aria-label="Search log entries" placeholder="Search timestamp, severity, host, source or message" autocomplete="off">
       <button id="clear-search" type="button">Clear search</button>
