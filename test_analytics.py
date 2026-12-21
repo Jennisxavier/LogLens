@@ -1,16 +1,15 @@
 """Synthetic error reports and dashboard integration."""
-import unittest
 from io import BytesIO
 
-from app import app
 from error_analytics import summarize_errors
+from test_support import DatabaseTestCase
 
 
 def entry(time, source="api[2]", message="down", level="ERROR"):
     return (f"2026-12-20T{time}Z", level, "lab01", source, message)
 
 
-class AnalyticsTests(unittest.TestCase):
+class AnalyticsTests(DatabaseTestCase):
     def test_empty_and_non_errors(self):
         for rows in ([], [entry("08:00:00", level="WARNING")]):
             self.assertEqual(summarize_errors(rows), {
@@ -36,7 +35,7 @@ class AnalyticsTests(unittest.TestCase):
                          [(str(i), i) for i in range(6, 1, -1)])
 
     def test_sample_and_upload(self):
-        client = app.test_client()
+        client = self.client
         self.assertIn('data-service="backup-inventory"', client.get("/").text)
         data = b'2026-12-20T08:00:01Z ERROR lab01 api[2]: <oops>\n' * 2
         response = client.post("/", data={"file": (BytesIO(data), "demo.log")})

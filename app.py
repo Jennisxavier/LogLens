@@ -1,10 +1,15 @@
 """Local dashboard and REST API for sample and uploaded logs."""
 
+import secrets
+import sqlite3
 from io import BytesIO, StringIO
+from pathlib import Path
 
-from flask import Flask, Request, jsonify, render_template, request
+from flask import (Flask, Request, abort, jsonify, redirect, render_template,
+                   request, session, url_for)
 from werkzeug.exceptions import BadRequest, HTTPException, RequestEntityTooLarge
 
+import database
 from error_analytics import summarize_errors
 from analyzer import LEVELS, analyze_lines, analyze_logs
 
@@ -19,13 +24,24 @@ class MemoryRequest(Request):
 
 app = Flask(__name__)
 app.request_class = MemoryRequest
+app.config.update(
+    DATABASE=Path(app.root_path) / "loglens.sqlite3",
+    SECRET_KEY=secrets.token_bytes(32),
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+app.teardown_appcontext(database.close_db)
 # Leave room for multipart headers. Check the file itself separately.
 app.config.update(MAX_CONTENT_LENGTH=MAX_FILE_SIZE + 65536, MAX_FORM_PARTS=4)
 
 
 def render_dashboard(report, **options):
     analytics = summarize_errors(report["entries"])
-    return render_template("index.html", report=report, analytics=analytics, **options)
+    # Remember pending forms in the signed session, never log contents.
+    upload_id = secrets.token_urlsafe(24)
+    # Bound the cookie size while allowing multiple tabs.
+    session["pending_uploads"] = session.get("pending_uploads", [])[-9:] + [upload_id]
+    return render_template("index.html", report=report, analytics=analytics,
+                           upload_id=upload_id, **options)
 
 
 def show_sample(error=None, status=200):
@@ -80,7 +96,19 @@ def dashboard():
         return show_sample()
 
     name, report = analyze_upload()
-    return render_dashboard(report, selected=None, filename=name), 200, {"Cache-Control": "no-store"}
+    upload_id = request.form.get("upload_id")
+    pending = session.get("pending_uploads", [])
+    # A browser refresh resubmits the old form ID. Direct multipart clients
+    # without an HTML form submit a new analysis on each POST.
+    should_save = upload_id is None or upload_id in pending
+    page = render_dashboard(report, selected=None, filename=name, replay=not should_save)
+    if should_save:
+        database.save_analysis(name, report)
+        if upload_id:
+            session["pending_uploads"] = [
+                token for token in session["pending_uploads"] if token != upload_id
+            ]
+    return page, 200, {"Cache-Control": "no-store"}
 
 
 def api_response(data=None, *, error=None, status=200):
@@ -164,8 +192,44 @@ def sample_api():
 def api_analyze():
     if request.mimetype != "multipart/form-data":
         return api_response(error="Use multipart/form-data with a file field.", status=415)
-    _, report = analyze_upload()
-    return api_response(summary_data(report))
+    name, report = analyze_upload()
+    response = api_response(summary_data(report))
+    database.save_analysis(name, report)
+    return response
+
+
+@app.get("/api/history")
+def api_history():
+    records = database.list_history()
+    return api_response({"count": len(records), "history": records})
+
+
+@app.get("/history")
+def history():
+    records = database.list_history()
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return render_template("history.html", records=records,
+                           csrf_token=session["csrf_token"]), 200, {"Cache-Control": "no-store"}
+
+
+@app.post("/history/<int:record_id>/delete")
+def delete_history(record_id):
+    expected = session.get("csrf_token")
+    supplied = request.form.get("csrf_token", "")
+    if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
+        abort(403, "Invalid or expired form. Reload history and try again.")
+    if record_id > 2**63 - 1 or not database.delete_analysis(record_id):
+        abort(404, "Analysis not found.")
+    return redirect(url_for("history"), code=303)
+
+
+@app.errorhandler(sqlite3.Error)
+def database_error(error):
+    message = "Analysis history is unavailable. Check database access and try again."
+    if request.path.startswith("/api/"):
+        return api_response(error=message, status=500)
+    return message, 500
 
 
 if __name__ == "__main__":

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogLens · Analysis history</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header><div class="wrap line">
+  <strong class="brand"><span>&gt;_</span> LogLens</strong>
+  <a class="history-link" href="{{ url_for('dashboard') }}">← Dashboard</a>
+</div></header>
+<main class="wrap">
+  <div class="line intro">
+    <h1>Analysis history</h1>
+    <small>Local summaries only · Raw logs are discarded</small>
+  </div>
+  <section class="cards" aria-label="History totals">
+    {% for label, value, color in [
+      ('Uploads', records|length, 'DEBUG'),
+      ('Valid entries', records|sum(attribute='total_entries'), 'INFO'),
+      ('Errors', records|sum(attribute='error_count'), 'ERROR'),
+      ('Skipped lines', records|sum(attribute='skipped_lines'), 'WARNING')
+    ] %}
+      <article class="{{ color }}">
+        <div class="label">{{ label }}</div>
+        <strong>{{ value }}</strong>
+      </article>
+    {% endfor %}
+  </section>
+  <section id="entries" class="history">
+    <h2 class="toolbar">Previous analyses <small>Newest first</small></h2>
+    {% if records %}
+    <div class="scroll">
+      <table aria-label="Uploaded file summaries">
+        <thead><tr>
+          <th>Analyzed (UTC)</th><th>Filename</th><th>Total</th>
+          <th>Info</th><th>Warning</th><th>Error</th><th>Debug</th><th>Skipped</th><th>Action</th>
+        </tr></thead>
+        <tbody>
+        {% for record in records %}
+          <tr>
+            <td>{{ record.analyzed_at.replace('T', ' ').removesuffix('Z') }}</td>
+            <td>{{ record.filename }}</td><td>{{ record.total_entries }}</td>
+            <td>{{ record.info_count }}</td><td>{{ record.warning_count }}</td>
+            <td>{{ record.error_count }}</td><td>{{ record.debug_count }}</td>
+            <td>{{ record.skipped_lines }}</td>
+            <td>
+              <form method="post" action="{{ url_for('delete_history', record_id=record.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" aria-label="Delete summary for {{ record.filename }}">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p>No analyses yet. Upload a log on the dashboard or through the API.</p>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>

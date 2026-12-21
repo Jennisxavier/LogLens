@@ -1,13 +1,12 @@
 """Server-rendered controls and initial severity selection."""
 from io import BytesIO
-import unittest
 
-from app import app
+from test_support import DatabaseTestCase
 
 
-class DashboardTests(unittest.TestCase):
+class DashboardTests(DatabaseTestCase):
     def test_sample_filter(self):
-        client = app.test_client()
+        client = self.client
         html = client.get("/?level=ERROR").text
         self.assertIn('data-level="ERROR" aria-pressed="true"', html)
         self.assertIn('id="visible-count">3</span> of 30 visible', html)
@@ -18,7 +17,7 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
 
     def test_controls_for_both_sources(self):
-        client = app.test_client()
+        client = self.client
         log = BytesIO(b'2026-12-20T08:00:01Z INFO demo app: <test>\n')
         upload = client.post("/", data={"file": (log, "demo.log")})
         self.assertIn("&lt;test&gt;", upload.text)

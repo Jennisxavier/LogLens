@@ -1,16 +1,13 @@
 """Synthetic upload tests. Run with python -m unittest."""
 from io import BytesIO
-import unittest
 
-from app import MAX_FILE_SIZE, app
+from app import MAX_FILE_SIZE
+from test_support import DatabaseTestCase
 
 ENTRY = b"2026-12-20T08:00:01Z ERROR lab01 demo: <script>alert(1)</script>\n"
 
 
-class UploadTests(unittest.TestCase):
-    def setUp(self):
-        self.client = app.test_client()
-
+class UploadTests(DatabaseTestCase):
     def upload(self, data, name="demo.log"):
         response = self.client.post("/", data={"file": (BytesIO(data), name)})
         # Release the test client's multipart stream, including oversized requests.

@@ -19,7 +19,7 @@ The fields are the UTC timestamp (the `Z` means UTC), severity, hostname, source
 
 Try following the database connection error above. Which line shows that PostgreSQL became ready, and how many seconds passed before the application connected?
 
-## Running LogLens v1.4
+## Running LogLens v1.5
 
 From the project directory, use a Python virtual environment with the packages in
 `requirements.txt`. For a fresh checkout, run `python3 -m venv venv` first.
@@ -34,6 +34,41 @@ Open [the local dashboard](http://127.0.0.1:5050/) to upload logs, view error
 charts, adjust spike alerts, search entries and export visible rows to CSV.
 The development server listens only on the local machine. Press Ctrl+C to stop it.
 For a terminal summary, run `python analyzer.py`.
+
+## Analysis history
+
+Open [Analysis history](http://127.0.0.1:5050/history) to see previous uploads,
+newest first. The cards total uploads, valid entries, errors and skipped lines
+across the remaining records. The dashboard and API share one local history.
+
+Python's built-in `sqlite3` creates `loglens.sqlite3` in the project folder on
+first history access or successful upload. No database server is required.
+The file persists across restarts and Git ignores it. Filenames are visible
+in history, so avoid sensitive names.
+
+Each row of `analysis_history` describes one successful upload.
+
+| Column | SQLite type | Meaning |
+| --- | --- | --- |
+| `id` | INTEGER PRIMARY KEY | Unique record number |
+| `filename` | TEXT | Uploaded filename |
+| `analyzed_at` | TEXT | UTC time of analysis |
+| `total_entries` | INTEGER | Valid lines |
+| `info_count`, `warning_count`, `error_count`, `debug_count` | INTEGER | Valid lines at each severity |
+| `skipped_lines` | INTEGER | Lines the parser skipped |
+
+Raw log lines, messages and chart data are never written to SQLite. To see
+the full report again, upload the file again. Each fresh submission creates
+a new row. Viewing the sample, refreshing a dashboard upload, and failed
+uploads do not create rows. Each successful API POST counts separately.
+
+**Delete** removes one summary permanently. The form sends a POST to
+`/history/<id>/delete` with a CSRF token tied to the browser session. Flask
+rejects missing or mismatched tokens with HTTP 403. The local signing key
+changes when the server restarts, so reload open forms after a restart.
+Dashboard forms use single-use IDs to recognize resubmissions. Only the ten
+most recent pending forms stay active. An expired form displays a notice
+and can be submitted again from the freshly rendered dashboard.
 
 ## REST API
 
@@ -138,8 +173,44 @@ curl -sS -F 'file=@sample.log' http://127.0.0.1:5050/api/analyze
 
 The response has the same fields as `/api/summary`, calculated from the uploaded
 file. LogLens processes the upload in memory and discards it after the request.
-Subsequent GET requests still use the sample. Mixed files report skipped lines.
+A successful request saves one summary. The logs and summary endpoints
+continue to use the sample. Mixed files report skipped lines.
 An empty file or one without any valid entries returns HTTP 400.
+
+### GET /api/history
+
+Read all saved summaries in descending ID order. No parameters are required.
+
+```sh
+curl -sS http://127.0.0.1:5050/api/history
+```
+
+Example after one upload of the sample file:
+
+```json
+{
+  "data": {
+    "count": 1,
+    "history": [{
+      "id": 1,
+      "filename": "sample.log",
+      "analyzed_at": "2026-12-22T09:30:00Z",
+      "total_entries": 30,
+      "info_count": 17,
+      "warning_count": 4,
+      "error_count": 3,
+      "debug_count": 6,
+      "skipped_lines": 0
+    }]
+  },
+  "error": null
+}
+```
+
+An empty history returns HTTP 200 with `count` equal to zero and `history`
+equal to `[]`.
+
+### API errors
 
 | HTTP status | Meaning |
 | --- | --- |
@@ -153,6 +224,7 @@ An empty file or one without any valid entries returns HTTP 400.
 ## Tests
 
 Run `python -m unittest -v` in the activated environment to exercise the Python
-parser integrations, dashboard, uploads, analytics and API. If Node.js is
+parser integrations, dashboard, uploads, analytics, history and API. Each test uses a temporary database that is
+removed afterwards. If Node.js is
 available, run `node test_search.js` for the simulated browser tests. The
 dashboard itself requires no Node.js installation.

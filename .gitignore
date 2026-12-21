@@ -3,3 +3,7 @@ venv/
 __pycache__/
 *.py[cod]
 test.log
+
+# Local SQLite history and transaction files
+/loglens.sqlite3
+/loglens.sqlite3-*

@@ -134,3 +134,11 @@ button:disabled { opacity: .55; cursor: default }
 @media (max-width: 800px) {
   .plots { grid-template-columns: minmax(0, 1fr); gap: 4px }
 }
+
+.history-link { background: #332b57; color: #ded7ff }
+.history-link:hover { background: #493d78 }
+.history td:last-child { min-width: auto }
+.history td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; min-width: 130px }
+.history button { color: #ff97a4; background: #38202c }
+.history button:hover { background: #592838 }
+.history p { margin: 0 22px 24px; color: var(--muted) }

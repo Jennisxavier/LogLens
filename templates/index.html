@@ -10,15 +10,20 @@
 <body>
 <header><div class="wrap line">
   <strong class="brand"><span>&gt;_</span> LogLens</strong>
+  <a class="history-link" href="{{ url_for('history') }}">Analysis history →</a>
   <span class="file">{{ 'Uploaded file' if filename else 'Synthetic data' }} &nbsp; / &nbsp; <b>{{ filename or 'sample.log' }}</b></span>
 </div></header>
 <main class="wrap">
   <form class="line upload" action="{{ url_for('dashboard') }}" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="upload_id" value="{{ upload_id }}">
     <label for="file">Upload log <small>.log or .txt · UTF-8 · 5 MB max</small></label>
     <input id="file" name="file" type="file" accept=".log,.txt" required>
     <button type="submit">Analyze file</button>
     <a href="{{ url_for('dashboard') }}">Return to sample.log</a>
   </form>
+  {% if replay %}
+    <p role="status">This form was already used or expired. No new history record was saved. Upload again below to save a new analysis.</p>
+  {% endif %}
   {% if error %}
     <p role="alert">{{ error }} Showing sample.log.</p>
   {% elif filename and report.skipped %}

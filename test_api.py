@@ -1,17 +1,14 @@
 """Exercise the local API with Flask's test client and synthetic data."""
-import unittest
 from io import BytesIO
 from unittest.mock import patch
 
-from app import MAX_FILE_SIZE, app
+from app import MAX_FILE_SIZE
+from test_support import DatabaseTestCase
 
 ENTRY = b"2026-12-20T10:03:02Z ERROR lab02 worker[42]: task failed\n"
 
 
-class ApiTests(unittest.TestCase):
-    def setUp(self):
-        self.client = app.test_client()
-
+class ApiTests(DatabaseTestCase):
     def check(self, response, status=200):
         self.assertEqual(response.status_code, status)
         self.assertTrue(response.is_json)
