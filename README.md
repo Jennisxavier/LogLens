@@ -19,7 +19,7 @@ The fields are the UTC timestamp (the `Z` means UTC), severity, hostname, source
 
 Try following the database connection error above. Which line shows that PostgreSQL became ready, and how many seconds passed before the application connected?
 
-## Running LogLens v1.6 with Docker Compose
+## Running LogLens v1.7 with Docker Compose
 
 From the project folder on your Intel Mac, use Rancher Desktop with its Docker
 engine running. Compose uses the native architecture by default. The image
@@ -93,7 +93,7 @@ specific runtime files, including `sample.log`. Private logs, virtual
 environments, Git history, credentials, caches and local databases stay out
 of the build context. Add any new runtime files to the allowlist when needed.
 
-## Running LogLens v1.6 without Docker
+## Running LogLens v1.7 without Docker
 
 From the project directory, use a Python virtual environment with the packages in
 `requirements.txt`. For a fresh checkout, run `python3 -m venv venv` first.
@@ -307,3 +307,38 @@ parser integrations, dashboard, uploads, analytics, history and API. Each test u
 removed afterwards. If Node.js is
 available, run `node test_search.js` for the simulated browser tests. The
 dashboard itself requires no Node.js installation.
+
+## Continuous integration with GitHub Actions
+
+[LogLens CI](.github/workflows/ci.yml) checks changes before and after they
+reach `main`. A push directly to `main` triggers a run. Opening a pull
+request targeting `main`, reopening it or pushing new commits to it also
+triggers a run. A push to a feature branch alone does not.
+
+Once the workflow is on the repository's default branch, go to **Actions →
+LogLens CI → Run workflow**, select the branch and start a manual run.
+Open the **test-and-build** job to see each step's output. If a step fails,
+later steps are skipped. Expand the first failed step to see what went wrong.
+
+### How to read ci.yml
+
+| YAML section | Purpose |
+| --- | --- |
+| `name` | Identifies the workflow in the Actions tab. |
+| `on` | Lists the automatic events and branch filters. `workflow_dispatch` enables manual runs. |
+| `permissions` | Gives the workflow token read access to repository contents. No write permissions are requested. |
+| `jobs.test-and-build` | Groups the checks into one job so they share the same runner and checkout. |
+| `runs-on` | Selects a GitHub-hosted Ubuntu machine. The job runs independently of your Mac and Rancher Desktop. |
+| `timeout-minutes` | Cancels the job if it runs longer than 15 minutes. |
+| `steps` | Lists operations in order. Each step has a display name. `uses` invokes an action, `with` supplies its settings and `run` executes a shell command. |
+
+The checkout action downloads the repository without leaving credentials
+in the checkout. The Python setup action selects Python 3.12. The next steps
+install `requirements.txt` and run `python -m unittest discover -v` to find
+all Python tests. The Node.js setup action selects Node.js 24 for
+`node test_search.js`. The JavaScript tests use built-in modules, so no
+npm install is needed.
+
+After both suites pass, `docker build --tag loglens:ci .` builds the image
+from the root Dockerfile on the runner. The tag exists only on that runner.
+CI does not start a container, publish an image or deploy LogLens.
