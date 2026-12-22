@@ -1,0 +1,13 @@
+services:
+  loglens:
+    build: .
+    ports:
+      - "127.0.0.1:8080:5050"
+    environment:
+      LOGLENS_DATABASE: /app/data/loglens.sqlite3
+    volumes:
+      - history:/app/data
+    # The image supplies the /api/health check.
+
+volumes:
+  history:

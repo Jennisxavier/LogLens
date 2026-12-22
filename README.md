@@ -19,7 +19,81 @@ The fields are the UTC timestamp (the `Z` means UTC), severity, hostname, source
 
 Try following the database connection error above. Which line shows that PostgreSQL became ready, and how many seconds passed before the application connected?
 
-## Running LogLens v1.5
+## Running LogLens v1.6 with Docker Compose
+
+From the project folder on your Intel Mac, use Rancher Desktop with its Docker
+engine running. Compose uses the native architecture by default. The image
+installs its own Python dependencies, so your Mac's virtual environment is
+optional for this workflow.
+
+Check the configuration without building or starting anything.
+
+```sh
+docker compose config --quiet
+```
+
+When ready, build and start the LogLens service.
+
+```sh
+docker compose up --build -d loglens
+docker compose ps loglens
+curl -fsS http://127.0.0.1:8080/api/health
+```
+
+Open [the dashboard](http://127.0.0.1:8080/) or
+[analysis history](http://127.0.0.1:8080/history). Use port **8080** in the
+API examples below when using Compose. Flask listens on all interfaces
+inside the container on port 5050. Compose publishes that port only on
+the Mac's IPv4 loopback address, `127.0.0.1:8080`. This setup uses Flask's
+development server for local learning.
+
+To view recent output or stop only this project's LogLens service, run the
+corresponding command.
+
+```sh
+docker compose logs --tail=50 loglens
+docker compose stop loglens
+docker compose start loglens
+```
+
+### SQLite persistence
+
+Compose mounts the named volume `history` at `/app/data`. The environment
+variable `LOGLENS_DATABASE` points to `/app/data/loglens.sqlite3`. The
+container starts with its own history, separate from your Mac's local database.
+The volume keeps records across container replacement under the same Compose
+project name. Removing the volume deletes that history. Avoid
+`docker compose down -v` if you want to keep it.
+
+To check persistence after launch, upload `sample.log`, open History, and
+recreate the service with `docker compose up -d --force-recreate loglens`.
+Reload History and check that the row is still present. The health check
+only tests HTTP responsiveness. It does not write to SQLite.
+
+### Reading the Dockerfile
+
+| Instruction | What it does |
+| --- | --- |
+| `FROM python:3.12-slim` | Starts with a compact Linux image containing Python 3.12. |
+| `ENV` | Disables Python bytecode cache files, sends output to container logs immediately and sets the default SQLite path. |
+| `WORKDIR /app` | Creates and selects the directory for subsequent commands and relative copy destinations. |
+| `COPY requirements.txt ./` | Copies the dependency list first so Docker can reuse the installation layer when only application code changes. |
+| `RUN python -m pip install ...` | Installs the listed packages during the build and skips pip's download cache. |
+| `RUN groupadd ...` | Creates a dedicated group and user with ID 10001 and gives them write access to the history directory. SQLite needs directory access for its transaction files. |
+| `COPY app.py ...` | Copies the Python modules and synthetic sample into the image. |
+| `COPY templates/ ...` | Adds the dashboard, analytics and history HTML templates. |
+| `COPY static/ ...` | Adds the CSS and JavaScript used by the browser. |
+| `USER loglens` | Runs the application and health check as the unprivileged account. |
+| `EXPOSE 5050` | Documents the internal HTTP port. Compose controls its host mapping. |
+| `HEALTHCHECK` | Uses Python's built-in HTTP client to request `/api/health` every 30 seconds. Docker marks the container unhealthy after three consecutive failures following the startup grace period. |
+| `CMD` | Starts Flask with the container network settings, debugging and automatic reload disabled. |
+
+The `.dockerignore` file excludes everything by default, then allows the
+specific runtime files, including `sample.log`. Private logs, virtual
+environments, Git history, credentials, caches and local databases stay out
+of the build context. Add any new runtime files to the allowlist when needed.
+
+## Running LogLens v1.6 without Docker
 
 From the project directory, use a Python virtual environment with the packages in
 `requirements.txt`. For a fresh checkout, run `python3 -m venv venv` first.
@@ -35,13 +109,18 @@ charts, adjust spike alerts, search entries and export visible rows to CSV.
 The development server listens only on the local machine. Press Ctrl+C to stop it.
 For a terminal summary, run `python analyzer.py`.
 
+The local SQLite path defaults to `loglens.sqlite3` in the project folder.
+To override it, set `LOGLENS_DATABASE` to a file in an existing writable
+directory before startup, for example
+`LOGLENS_DATABASE="$HOME/loglens.sqlite3" python app.py`.
+
 ## Analysis history
 
 Open [Analysis history](http://127.0.0.1:5050/history) to see previous uploads,
 newest first. The cards total uploads, valid entries, errors and skipped lines
 across the remaining records. The dashboard and API share one local history.
 
-Python's built-in `sqlite3` creates `loglens.sqlite3` in the project folder on
+Python's built-in `sqlite3` creates the configured database on
 first history access or successful upload. No database server is required.
 The file persists across restarts and Git ignores it. Filenames are visible
 in history, so avoid sensitive names.

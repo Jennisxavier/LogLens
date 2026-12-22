@@ -1,5 +1,6 @@
 """Local dashboard and REST API for sample and uploaded logs."""
 
+import os
 import secrets
 import sqlite3
 from io import BytesIO, StringIO
@@ -25,7 +26,7 @@ class MemoryRequest(Request):
 app = Flask(__name__)
 app.request_class = MemoryRequest
 app.config.update(
-    DATABASE=Path(app.root_path) / "loglens.sqlite3",
+    DATABASE=os.getenv("LOGLENS_DATABASE") or Path(app.root_path) / "loglens.sqlite3",
     SECRET_KEY=secrets.token_bytes(32),
     SESSION_COOKIE_SAMESITE="Lax",
 )
